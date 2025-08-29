@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PulseNet - Multi-Disaster Intelligence System</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow-x: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0a0f1c;
+            color: #ffffff;
+        }
+
+        #map { height: 100%; width: 100%; }
+
+        /* Enhanced animated background */
+        .animated-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+        .floating-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(1px);
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .orb1 {
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.3) 0%, rgba(16, 185, 129, 0) 70%);
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .orb2 {
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.4) 0%, rgba(59, 130, 246, 0) 70%);
+            top: 60%;
+            right: 15%;
+            animation-delay: -10s;
+        }
+
+        .orb3 {
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.3) 0%, rgba(139, 92, 246, 0) 70%);
+            bottom: 20%;
+            left: 60%;
+            animation-delay: -5s;
+        }
+
+        .orb4 {
+            width: 180px;
+            height: 180px;
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.3) 0%, rgba(245, 158, 11, 0) 70%);
+            top: 30%;
+            right: 30%;
+            animation-delay: -15s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) translateX(0px) scale(1); }
+            25% { transform: translateY(-30px) translateX(20px) scale(1.1); }
+            50% { transform: translateY(-60px) translateX(-20px) scale(0.9); }
+            75% { transform: translateY(-30px) translateX(10px) scale(1.05); }
+        }
+
+        /* Page transitions */
+        .page-transition {
+            opacity: 0;
+            transform: translateY(30px) scale(0.95);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .page-transition.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Modern glassmorphism header */
+        .glass-header {
+            background: rgba(10, 15, 28, 0.8);
+            backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Enhanced landing gradient */
+        .landing-gradient-bg {
+            background: linear-gradient(135deg, #0a0f1c 0%, #1e3a8a 35%, #10b981 100%);
+            position: relative;
+        }
+
+        .landing-gradient-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 50%, rgba(16, 185, 129, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(59, 130, 246, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(139, 92, 246, 0.2) 0%, transparent 50%);
+            animation: gradient-shift 15s ease infinite;
+        }
+
+        @keyframes gradient-shift {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .text-shadow-xl {
+            text-shadow: 
+                0 0 10px rgba(16, 185, 129, 0.5),
+                0 0 20px rgba(16, 185, 129, 0.3),
+                0 0 40px rgba(16, 185, 129, 0.1);
+        }
+
+        /* Modern buttons */
+        .modern-btn {
+            position: relative;
+            overflow: hidden;
+            border-radius: 50px;
+            padding: 18px 36px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .modern-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s;
+        }
+
+        .modern-btn:hover::before {
+            left: 100%;
+        }
+
+        .modern-btn:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981, #059669, #047857);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.8), rgba(37, 99, 235, 0.8));
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        /* Enhanced dashboard cards */
+        .dashboard-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px) saturate(180%);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow:
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dashboard-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, currentColor, transparent);
+            opacity: 0.5;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 
+                0 20px 50px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        /* Disaster-specific styling */
+        .disaster-flood { border-left-color: #3b82f6; }
+        .disaster-heatwave { border-left-color: #f59e0b; }
+        .disaster-cyclone { border-left-color: #8b5cf6; }
+        .disaster-drought { border-left-color: #d97706; }
+        .disaster-landslide { border-left-color: #92400e; }
+        .disaster-wildfire { border-left-color: #dc2626; }
+        .disaster-safe { border-left-color: #10b981; }
+
+        /* Enhanced sidebar */
+        .glassmorphism-sidebar {
+            background: rgba(10, 15, 28, 0.7);
+            backdrop-filter: blur(25px) saturate(200%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            color: #ffffff;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Navigation improvements */
+        .nav-btn {
+            position: relative;
+            padding: 8px 16px;
+            border-radius: 25px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .nav-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(45deg, #10b981, #3b82f6);
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+
+        .nav-btn:hover::after {
+            width: 80%;
+        }
+
+        /* Logo enhancement */
+        .logo-enhanced {
+            background: linear-gradient(135deg, #ffffff, #10b981, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            position: relative;
+        }
+
+        /* Enhanced form styling */
+        .input-form {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            max-width: 600px;
+            margin: 2rem auto;
+        }
+
+        .input-field, .input-select {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: white;
+            width: 100%;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus, .input-select:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .input-field::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        /* Risk visualization */
+        .risk-meter {
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .risk-fill {
+            height: 100%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        /* Disaster icons */
+        .disaster-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        /* Loading animation */
+        .pulse-loader {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse-dot 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0.5; }
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .modern-btn {
+                padding: 14px 28px;
+                font-size: 1rem;
+            }
+
+            .glassmorphism-sidebar {
+                width: 90vw !important;
+                max-width: none !important;
+            }
+
+            .input-form {
+                margin: 1rem;
+                padding: 1.5rem;
+            }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #10b981, #3b82f6);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #059669, #2563eb);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased">
+    <div id="app" class="flex flex-col h-screen">
+        <!-- Enhanced Header -->
+        <header class="glass-header p-4 flex justify-between items-center z-20 sticky top-0 h-[68px]">
+            <h1 class="text-3xl logo-enhanced tracking-tight">Pulse<span>Net</span></h1>
+            <nav class="space-x-2">
+                <button id="homeBtn" class="nav-btn text-gray-300 hover:text-white font-medium">🏠 Home</button>
+                <button id="liveMapBtn" class="nav-btn text-gray-300 hover:text-green-400 font-medium">🌍 Live Map</button>
+                <button id="testBtn" class="nav-btn text-gray-300 hover:text-purple-400 font-medium">🧪 Test Model</button>
+                <button id="alertsBtn" class="nav-btn text-gray-300 hover:text-yellow-400 font-medium">⚠️ Alerts</button>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="relative flex-grow overflow-hidden">
+            <!-- Enhanced Landing Page -->
+            <div id="landingPage" class="page-transition active absolute inset-0 flex flex-col items-center justify-center p-8 text-center text-white landing-gradient-bg">
+                <div class="animated-bg">
+                    <div class="floating-orb orb1"></div>
+                    <div class="floating-orb orb2"></div>
+                    <div class="floating-orb orb3"></div>
+                    <div class="floating-orb orb4"></div>
+                </div>
+                <div class="relative z-10">
+                    <h2 class="text-6xl md:text-8xl font-black mb-8 text-shadow-xl leading-tight">
+                        Pulse<span>Net</span>
+                    </h2>
+                    <div class="w-24 h-1 bg-gradient-to-r from-green-400 to-blue-500 mx-auto mb-8 rounded-full"></div>
+                    <p class="text-xl md:text-2xl text-gray-100 mb-16 max-w-3xl leading-relaxed opacity-90">
+                        ✨ Advanced <span class="text-green-300">AI-powered</span> multi-disaster prediction system.
+                        <br class="hidden md:block">Predicting floods, heatwaves, cyclones, droughts, landslides & wildfires.
+                    </p>
+
+                    <!-- Disaster Type Cards -->
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-12 max-w-4xl mx-auto">
+                        <div class="bg-blue-600/20 border border-blue-500/30 rounded-lg p-4">
+                            <div class="text-3xl mb-2">🌊</div>
+                            <div class="text-sm">Floods</div>
+                        </div>
+                        <div class="bg-orange-600/20 border border-orange-500/30 rounded-lg p-4">
+                            <div class="text-3xl mb-2">🌡️</div>
+                            <div class="text-sm">Heatwaves</div>
+                        </div>
+                        <div class="bg-purple-600/20 border border-purple-500/30 rounded-lg p-4">
+                            <div class="text-3xl mb-2">🌀</div>
+                            <div class="text-sm">Cyclones</div>
+                        </div>
+                        <div class="bg-yellow-600/20 border border-yellow-500/30 rounded-lg p-4">
+                            <div class="text-3xl mb-2">🏜️</div>
+                            <div class="text-sm">Droughts</div>
+                        </div>
+                        <div class="bg-stone-600/20 border border-stone-500/30 rounded-lg p-4">
+                            <div class="text-3xl mb-2">⛰️</div>
+                            <div class="text-sm">Landslides</div>
+                        </div>
+                        <div class="bg-red-600/20 border border-red-500/30 rounded-lg p-4">
+                            <div class="text-3xl mb-2">🔥</div>
+                            <div class="text-sm">Wildfires</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-6 justify-center">
+                        <button id="landingLiveMapBtn" class="modern-btn btn-primary">
+                            🌍 Explore Live Risk Map
+                        </button>
+                        <button id="landingTestBtn" class="modern-btn btn-secondary">
+                            🧪 Test AI Model
+                        </button>
+                        <button id="landingAlertsBtn" class="modern-btn btn-warning">
+                            ⚠️ View Alerts & Guidance
+                        </button>
+                    </div>
+
+                    <div class="mt-16 flex justify-center space-x-8 opacity-70">
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-green-300">24/7</div>
+                            <div class="text-sm">Monitoring</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-blue-300">AI</div>
+                            <div class="text-sm">Powered</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-purple-300">7</div>
+                            <div class="text-sm">Disasters</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-orange-300">15</div>
+                            <div class="text-sm">Cities</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Live Map -->
+            <div id="liveMapPage" class="page-transition hidden absolute inset-0">
+                <div id="map" class="absolute inset-0 z-0"></div>
+                <div class="absolute top-4 right-4 p-6 w-80 sm:w-96 z-10 glassmorphism-sidebar">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-2xl font-bold">🎯 Multi-Risk Overview</h3>
+                        <div class="pulse-loader" style="display: none;"></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <select id="citySelector" class="input-select text-sm">
+                            <option value="Mumbai">Mumbai, India</option>
+                            <option value="Chennai">Chennai, India</option>
+                            <option value="Bengaluru">Bengaluru, India</option>
+                            <option value="Delhi">Delhi, India</option>
+                            <option value="Kolkata">Kolkata, India</option>
+                            <option value="Hyderabad">Hyderabad, India</option>
+                            <option value="Pune">Pune, India</option>
+                            <option value="Kochi">Kochi, India</option>
+                            <option value="Shimla">Shimla, India</option>
+                            <option value="Jaipur">Jaipur, India</option>
+                            <option value="Guwahati">Guwahati, India</option>
+                            <option value="Bhubaneswar">Bhubaneswar, India</option>
+                            <option value="Thiruvananthapuram">Thiruvananthapuram, India</option>
+                            <option value="Dehradun">Dehradun, India</option>
+                            <option value="Nagpur">Nagpur, India</option>
+                        </select>
+                        <button id="refreshBtn" class="modern-btn btn-primary mt-2 w-full text-sm py-2">
+                            🔄 Refresh Data
+                        </button>
+                    </div>
+
+                    <div id="riskCards" class="space-y-4 max-h-[calc(100vh-300px)] overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- Enhanced Test Model Page -->
+            <div id="testPage" class="page-transition hidden absolute inset-0 overflow-y-auto p-8" 
+                 style="background: linear-gradient(135deg, #0a0f1c 0%, #1e293b 100%);">
+                <div class="max-w-4xl mx-auto">
+                    <div class="text-center mb-12">
+                        <h2 class="text-5xl font-black mb-4 bg-gradient-to-r from-white via-purple-300 to-blue-300 bg-clip-text text-transparent">
+                            🧪 Multi-Disaster AI Model
+                        </h2>
+                        <div class="w-32 h-1 bg-gradient-to-r from-purple-400 to-blue-500 mx-auto rounded-full"></div>
+                        <p class="text-lg text-gray-300 mt-4">Advanced environmental analysis for comprehensive disaster prediction</p>
+                    </div>
+
+                    <div class="input-form">
+                        <h3 class="text-2xl font-bold mb-6 text-center text-white">Environmental Parameters</h3>
+
+                        <div id="testError" class="hidden mb-4 p-4 bg-red-900/20 border border-red-500/30 rounded-lg text-red-200"></div>
+                        <div id="testResult" class="hidden mb-4 p-4 rounded-lg"></div>
+
+                        <form id="testForm">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Basic Weather -->
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Temperature (°C)</label>
+                                    <input type="number" step="0.1" id="temperature" class="input-field" placeholder="e.g., 35.5" required>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Rainfall (mm/hour)</label>
+                                    <input type="number" step="0.1" id="rainfall" class="input-field" placeholder="e.g., 25.2" required>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Humidity (%)</label>
+                                    <input type="number" step="0.1" id="humidity" class="input-field" placeholder="e.g., 75.5" required>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Wind Speed (km/h)</label>
+                                    <input type="number" step="0.1" id="windSpeed" class="input-field" placeholder="e.g., 45.0" value="15.0">
+                                </div>
+
+                                <!-- Advanced Parameters -->
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Atmospheric Pressure (hPa)</label>
+                                    <input type="number" step="0.1" id="pressure" class="input-field" placeholder="e.g., 1013.25" value="1013.0">
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Elevation (m)</label>
+                                    <input type="number" step="0.1" id="elevation" class="input-field" placeholder="e.g., 500" value="100.0">
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Vegetation Density (0-1)</label>
+                                    <input type="number" step="0.01" id="vegetation" class="input-field" placeholder="e.g., 0.7" value="0.5" min="0" max="1">
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Soil Moisture (0-1)</label>
+                                    <input type="number" step="0.01" id="soilMoisture" class="input-field" placeholder="e.g., 0.3" value="0.5" min="0" max="1">
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">City Type</label>
+                                    <select id="cityType" class="input-select">
+                                        <option value="inland">Inland</option>
+                                        <option value="coastal">Coastal</option>
+                                        <option value="hilly">Hilly</option>
+                                        <option value="desert">Desert</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Season</label>
+                                    <select id="season" class="input-select">
+                                        <option value="summer">Summer</option>
+                                        <option value="monsoon">Monsoon</option>
+                                        <option value="post_monsoon">Post Monsoon</option>
+                                        <option value="winter">Winter</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <button type="submit" id="testSubmit" class="modern-btn btn-primary w-full mt-6">
+                                🔮 Predict Disaster Risk
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Alerts Page -->
+            <div id="alertsPage" class="page-transition hidden absolute inset-0 overflow-y-auto p-8" 
+                 style="background: linear-gradient(135deg, #0a0f1c 0%, #1e293b 100%);">
+                <div class="max-w-4xl mx-auto">
+                    <div class="text-center mb-12">
+                        <h2 class="text-5xl font-black mb-4 bg-gradient-to-r from-white via-green-300 to-blue-300 bg-clip-text text-transparent">
+                            ⚠️ Multi-Disaster Alerts & Guidance
+                        </h2>
+                        <div class="w-32 h-1 bg-gradient-to-r from-green-400 to-blue-500 mx-auto rounded-full"></div>
+                        <p class="text-lg text-gray-300 mt-4">Comprehensive safety protocols for all disaster types</p>
+                    </div>
+
+                    <div id="alertMessages" class="space-y-8"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Page elements
+            const landingPage = document.getElementById('landingPage');
+            const liveMapPage = document.getElementById('liveMapPage');
+            const testPage = document.getElementById('testPage');
+            const alertsPage = document.getElementById('alertsPage');
+
+            // Navigation buttons
+            const homeBtn = document.getElementById('homeBtn');
+            const liveMapBtn = document.getElementById('liveMapBtn');
+            const testBtn = document.getElementById('testBtn');
+            const alertsBtn = document.getElementById('alertsBtn');
+            const landingLiveMapBtn = document.getElementById('landingLiveMapBtn');
+            const landingTestBtn = document.getElementById('landingTestBtn');
+            const landingAlertsBtn = document.getElementById('landingAlertsBtn');
+
+            // Other elements
+            const riskCardsContainer = document.getElementById('riskCards');
+            const alertMessagesContainer = document.getElementById('alertMessages');
+            const pulseLoader = document.querySelector('.pulse-loader');
+            const citySelector = document.getElementById('citySelector');
+            const refreshBtn = document.getElementById('refreshBtn');
+
+            let map;
+
+            // API configuration
+            const API_BASE_URL = 'http://127.0.0.1:8000';
+
+            // City coordinates for map
+            const cityCoordinates = {
+                'Mumbai': [19.0760, 72.8777],
+                'Chennai': [13.0827, 80.2707],
+                'Bengaluru': [12.9716, 77.5946],
+                'Delhi': [28.7041, 77.1025],
+                'Kolkata': [22.5726, 88.3639],
+                'Hyderabad': [17.3850, 78.4867],
+                'Pune': [18.5204, 73.8567],
+                'Kochi': [9.9312, 76.2673],
+                'Shimla': [31.1048, 77.1734],
+                'Jaipur': [26.9124, 75.7873],
+                'Guwahati': [26.1445, 91.7362],
+                'Bhubaneswar': [20.2961, 85.8245],
+                'Thiruvananthapuram': [8.5241, 76.9366],
+                'Dehradun': [30.3165, 78.0322],
+                'Nagpur': [21.1458, 79.0882]
+            };
+
+            // Disaster colors and icons
+            const DISASTER_COLORS = {
+                'No Disaster': '#10b981',
+                'Flood': '#3b82f6',
+                'Heatwave': '#f59e0b',
+                'Cyclone': '#8b5cf6',
+                'Drought': '#d97706',
+                'Landslide': '#92400e',
+                'Wildfire': '#dc2626'
+            };
+
+            // Navigation functions
+            function showPage(pageId) {
+                [landingPage, liveMapPage, testPage, alertsPage].forEach(p => {
+                    p.classList.add("hidden");
+                    p.classList.remove("active");
+                });
+
+                const page = document.getElementById(pageId);
+                page.classList.remove("hidden");
+                setTimeout(() => page.classList.add("active"), 100);
+
+                if (pageId === 'liveMapPage') {
+                    if (!map) initializeMap();
+                    setTimeout(() => {
+                        map.invalidateSize();
+                        fetchAndDisplayRiskData();
+                    }, 300);
+                }
+
+                if (pageId === 'alertsPage') {
+                    displayAlerts();
+                }
+            }
+
+            // Event listeners
+            homeBtn.onclick = () => showPage('landingPage');
+            liveMapBtn.onclick = () => showPage('liveMapPage');
+            testBtn.onclick = () => showPage('testPage');
+            alertsBtn.onclick = () => showPage('alertsPage');
+            landingLiveMapBtn.onclick = () => showPage('liveMapPage');
+            landingTestBtn.onclick = () => showPage('testPage');
+            landingAlertsBtn.onclick = () => showPage('alertsPage');
+
+            // Map initialization
+            function initializeMap() {
+  if (map) map.remove();
+
+  const selectedCity = citySelector.value || 'Mumbai';
+  const coords = cityCoordinates[selectedCity] || cityCoordinates['Mumbai'];
+
+  map = L.map('map').setView(coords, 8);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; CartoDB &copy; OpenStreetMap',
+    subdomains: 'abcd'
+  }).addTo(map);
+
+  // Add city markers
+  Object.entries(cityCoordinates).forEach(([city, coords]) => {
+    L.circleMarker(coords, {
+      color: '#ffffff',     // outline color
+      fillColor: '#10b981', // fill color (green)
+      fillOpacity: 0.7,
+      radius: 8
+    }).addTo(map)
+      .bindPopup(`<b>${city}</b><br>Click refresh for live risk data`);
+  });
+}
+
+
+            // Display risk cards
+            function displayRiskCards(data) {
+                riskCardsContainer.innerHTML = "";
+
+                if (!data || data.error) {
+                    riskCardsContainer.innerHTML = `<div class="p-4 text-red-400">Error: ${data?.error || 'Could not load risk data'}</div>`;
+                    return;
+                }
+
+                const prediction = data.disaster_prediction;
+                const weather = data.weather;
+                const city = data.city;
+
+                // Main disaster card
+                const card = document.createElement('div');
+                const disasterClass = `disaster-${prediction.disaster_name.toLowerCase().replace(' ', '-')}`;
+                card.className = `dashboard-card p-5 ${disasterClass}`;
+                card.style.borderLeftColor = prediction.color;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h4 class="font-bold text-white text-lg">${city}</h4>
+                            <div class="flex items-center mt-1 space-x-2">
+                                <span class="text-2xl">${prediction.icon}</span>
+                                <span class="font-bold" style="color: ${prediction.color}">${prediction.disaster_name}</span>
+                            </div>
+                            <div class="text-xs opacity-70 mt-1">${prediction.severity} Risk</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-lg font-bold" style="color: ${prediction.color}">
+                                ${(prediction.confidence * 100).toFixed(0)}%
+                            </div>
+                            <div class="text-xs opacity-70">Confidence</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="risk-meter">
+                            <div class="risk-fill" style="width: ${prediction.confidence * 100}%; background: ${prediction.color}"></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 text-sm text-gray-300 mb-4">
+                        <div class="flex justify-between">
+                            <span>🌡️ Temperature:</span>
+                            <span class="font-semibold text-orange-300">${weather.temperature}°C</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>🌧️ Rainfall:</span>
+                            <span class="font-semibold text-blue-300">${weather.rainfall}mm/h</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>💨 Humidity:</span>
+                            <span class="font-semibold text-cyan-300">${weather.humidity}%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>💨 Wind Speed:</span>
+                            <span class="font-semibold text-purple-300">${weather.wind_speed}km/h</span>
+                        </div>
+                    </div>
+
+                    <div class="text-xs text-gray-400 border-t border-gray-600 pt-2">
+                        <div>${prediction.description}</div>
+                        <div class="mt-1">Updated: ${new Date().toLocaleTimeString()}</div>
+                    </div>
+                `;
+
+                riskCardsContainer.appendChild(card);
+
+                // Risk scores for other disasters
+                if (prediction.risk_scores) {
+                    const scoresCard = document.createElement('div');
+                    scoresCard.className = 'dashboard-card p-4 mt-4';
+
+                    let scoresHtml = '<h5 class="text-sm font-bold mb-3 text-gray-300">Other Risk Levels</h5>';
+
+                    Object.entries(prediction.risk_scores).forEach(([disaster, score]) => {
+                        const disasterName = disaster.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                        if (disasterName !== prediction.disaster_name) {
+                            const percentage = (score * 100).toFixed(0);
+                            scoresHtml += `
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-xs text-gray-400">${disasterName}</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-16 h-2 bg-gray-700 rounded">
+                                            <div class="h-2 rounded" style="width: ${percentage}%; background: ${DISASTER_COLORS[disasterName] || '#6b7280'}"></div>
+                                        </div>
+                                        <span class="text-xs text-gray-400">${percentage}%</span>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    });
+
+                    scoresCard.innerHTML = scoresHtml;
+                    riskCardsContainer.appendChild(scoresCard);
+                }
+            }
+
+            // Add markers to map
+            function addMarkersToMap(data) {
+                // Clear existing markers
+                map.eachLayer(layer => {
+                    if (layer instanceof L.CircleMarker || layer instanceof L.Marker) {
+                        map.removeLayer(layer);
+                    }
+                });
+
+                if (!data || data.error) return;
+
+                const prediction = data.disaster_prediction;
+                const weather = data.weather;
+                const city = data.city;
+                const coords = cityCoordinates[city] || cityCoordinates['Mumbai'];
+
+                const circle = L.circleMarker(coords, {
+                    color: '#ffffff',
+                    fillColor: prediction.color,
+                    fillOpacity: 0.8,
+                    radius: 12 + (prediction.confidence * 10),
+                    weight: 3
+                }).addTo(map);
+
+                circle.bindPopup(`
+                    <div style="color: #333; font-family: Inter, sans-serif; min-width: 200px;">
+                        <h3 style="margin: 0 0 10px 0; color: ${prediction.color}; font-weight: bold;">
+                            ${prediction.icon} ${city}
+                        </h3>
+                        <div style="display: grid; gap: 5px; margin-bottom: 10px;">
+                            <div><strong>Risk:</strong> ${prediction.disaster_name}</div>
+                            <div><strong>Confidence:</strong> ${(prediction.confidence * 100).toFixed(0)}%</div>
+                            <div><strong>Temperature:</strong> ${weather.temperature}°C</div>
+                            <div><strong>Rainfall:</strong> ${weather.rainfall}mm/h</div>
+                            <div><strong>Humidity:</strong> ${weather.humidity}%</div>
+                            <div><strong>Wind:</strong> ${weather.wind_speed}km/h</div>
+                        </div>
+                        <div style="font-size: 12px; color: #666;">
+                            ${prediction.description}
+                        </div>
+                    </div>
+                `);
+
+                map.setView(coords, 8);
+            }
+
+            // Fetch and display risk data
+            async function fetchAndDisplayRiskData() {
+                const selectedCity = citySelector.value;
+                pulseLoader.style.display = 'inline-block';
+                riskCardsContainer.innerHTML = `<div class="p-4 text-center text-gray-400">Fetching live data for ${selectedCity}...</div>`;
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/predict-live?city=${selectedCity}`);
+                    const data = await response.json();
+
+                    if (response.ok && !data.error) {
+                        displayRiskCards(data);
+                        addMarkersToMap(data);
+                    } else {
+                        riskCardsContainer.innerHTML = `<div class="p-4 text-red-400">Error: ${data.error || 'Failed to fetch data'}</div>`;
+                    }
+                } catch (error) {
+                    riskCardsContainer.innerHTML = `
+                        <div class="p-4 text-red-400">
+                            Network error: ${error.message}<br>
+                            <small>Make sure the backend server is running on ${API_BASE_URL}</small>
+                        </div>
+                    `;
+                } finally {
+                    pulseLoader.style.display = 'none';
+                }
+            }
+
+            // Event listeners for city selector and refresh button
+            citySelector.addEventListener('change', () => {
+                if (map) {
+                    const coords = cityCoordinates[citySelector.value] || cityCoordinates['Mumbai'];
+                    map.setView(coords, 8);
+                    fetchAndDisplayRiskData();
+                }
+            });
+
+            refreshBtn.addEventListener('click', fetchAndDisplayRiskData);
+
+            // Test Model Form Handler
+            document.getElementById('testForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const submitBtn = document.getElementById('testSubmit');
+                const errorDiv = document.getElementById('testError');
+                const resultDiv = document.getElementById('testResult');
+
+                // Get all form values
+                const formData = {
+                    temperature: parseFloat(document.getElementById('temperature').value),
+                    rainfall: parseFloat(document.getElementById('rainfall').value),
+                    humidity: parseFloat(document.getElementById('humidity').value),
+                    wind_speed: parseFloat(document.getElementById('windSpeed').value),
+                    atmospheric_pressure: parseFloat(document.getElementById('pressure').value),
+                    elevation: parseFloat(document.getElementById('elevation').value),
+                    vegetation_density: parseFloat(document.getElementById('vegetation').value),
+                    soil_moisture: parseFloat(document.getElementById('soilMoisture').value),
+                    month: new Date().getMonth() + 1,
+                    city_type: document.getElementById('cityType').value,
+                    season: document.getElementById('season').value
+                };
+
+                // Hide previous results
+                errorDiv.classList.add('hidden');
+                resultDiv.classList.add('hidden');
+
+                // Show loading state
+                submitBtn.innerHTML = '⏳ Processing...';
+                submitBtn.disabled = true;
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/predict`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(formData)
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && !data.error) {
+                        // Display comprehensive result
+                        resultDiv.innerHTML = `
+                            <div class="text-center">
+                                <div class="text-6xl mb-4">${data.icon}</div>
+                                <h3 class="text-3xl font-bold mb-2" style="color: ${data.color}">
+                                    ${data.disaster_name}
+                                </h3>
+                                <div class="text-lg text-gray-300 mb-4">${data.severity} Risk Level</div>
+                                <div class="text-sm text-gray-400 mb-6">${data.description}</div>
+
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                                    <div class="text-center p-3 bg-orange-900/20 rounded">
+                                        <div class="text-orange-300 font-bold">${formData.temperature}°C</div>
+                                        <div class="text-xs text-gray-400">Temperature</div>
+                                    </div>
+                                    <div class="text-center p-3 bg-blue-900/20 rounded">
+                                        <div class="text-blue-300 font-bold">${formData.rainfall}mm</div>
+                                        <div class="text-xs text-gray-400">Rainfall</div>
+                                    </div>
+                                    <div class="text-center p-3 bg-cyan-900/20 rounded">
+                                        <div class="text-cyan-300 font-bold">${formData.humidity}%</div>
+                                        <div class="text-xs text-gray-400">Humidity</div>
+                                    </div>
+                                    <div class="text-center p-3 bg-purple-900/20 rounded">
+                                        <div class="text-purple-300 font-bold">${formData.wind_speed}km/h</div>
+                                        <div class="text-xs text-gray-400">Wind</div>
+                                    </div>
+                                </div>
+
+                                <div class="text-left">
+                                    <h4 class="font-bold mb-3">🛡️ Safety Precautions:</h4>
+                                    <ul class="space-y-2">
+                                        ${data.precautions.map(precaution => `<li class="text-sm text-gray-300">• ${precaution}</li>`).join('')}
+                                    </ul>
+                                </div>
+
+                                <div class="mt-4 text-xs text-gray-500">
+                                    Confidence: ${(data.confidence * 100).toFixed(1)}%
+                                </div>
+                            </div>
+                        `;
+
+                        resultDiv.className = `p-6 rounded-lg mb-4`;
+                        resultDiv.style.background = `${data.color}20`;
+                        resultDiv.style.border = `2px solid ${data.color}40`;
+                        resultDiv.classList.remove('hidden');
+
+                    } else {
+                        throw new Error(data.detail || 'Unknown error');
+                    }
+                } catch (error) {
+                    errorDiv.innerHTML = `Failed to get prediction: ${error.message}. Make sure the backend server is running.`;
+                    errorDiv.classList.remove('hidden');
+                } finally {
+                    submitBtn.innerHTML = '🔮 Predict Disaster Risk';
+                    submitBtn.disabled = false;
+                }
+            });
+
+            // Display enhanced alerts
+            function displayAlerts() {
+                alertMessagesContainer.innerHTML = '';
+
+                const alerts = [
+                    {
+                        type: 'Cyclone',
+                        icon: '🌀',
+                        severity: 'Critical Risk',
+                        message: 'Severe cyclonic conditions detected along coastal regions. Wind speeds exceeding 100 km/h expected. Immediate evacuation of low-lying areas required.',
+                        precautions: ['Move to sturdy shelters', 'Stock emergency supplies for 72 hours', 'Secure all loose objects', 'Follow official evacuation orders'],
+                        bgClass: 'bg-gradient-to-r from-purple-900/20 to-purple-800/20',
+                        borderClass: 'border-purple-500',
+                        textClass: 'text-purple-200'
+                    },
+                    {
+                        type: 'Heatwave',
+                        icon: '🌡️',
+                        severity: 'High Risk',
+                        message: 'Extreme heat conditions forecast for inland regions. Temperatures may exceed 45°C. Health risks elevated for vulnerable populations.',
+                        precautions: ['Stay indoors during 11 AM - 4 PM', 'Drink water every 15-20 minutes', 'Use cooling methods', 'Avoid outdoor activities'],
+                        bgClass: 'bg-gradient-to-r from-orange-900/20 to-orange-800/20',
+                        borderClass: 'border-orange-500',
+                        textClass: 'text-orange-200'
+                    },
+                    {
+                        type: 'Flood',
+                        icon: '🌊',
+                        severity: 'High Risk',
+                        message: 'Heavy rainfall expected in multiple regions. River levels rising rapidly. Flash flood conditions possible in urban areas.',
+                        precautions: ['Move to higher ground', 'Avoid waterlogged roads', 'Keep emergency kit ready', 'Stay informed via official channels'],
+                        bgClass: 'bg-gradient-to-r from-blue-900/20 to-blue-800/20',
+                        borderClass: 'border-blue-500',
+                        textClass: 'text-blue-200'
+                    },
+                    {
+                        type: 'Drought',
+                        icon: '🏜️',
+                        severity: 'Medium Risk',
+                        message: 'Extended dry spell continues across agricultural regions. Water reserves at critical levels. Long-term water management required.',
+                        precautions: ['Implement water conservation', 'Monitor groundwater levels', 'Plan alternative water sources', 'Adjust crop patterns'],
+                        bgClass: 'bg-gradient-to-r from-yellow-900/20 to-yellow-800/20',
+                        borderClass: 'border-yellow-500',
+                        textClass: 'text-yellow-200'
+                    },
+                    {
+                        type: 'Landslide',
+                        icon: '⛰️',
+                        severity: 'Medium Risk',
+                        message: 'Soil saturation high in hilly regions. Ground instability detected on steep slopes. Landslide risk elevated after recent rains.',
+                        precautions: ['Avoid hilly areas', 'Watch for cracks in ground/walls', 'Listen for unusual sounds', 'Have evacuation plan ready'],
+                        bgClass: 'bg-gradient-to-r from-stone-900/20 to-stone-800/20',
+                        borderClass: 'border-stone-500',
+                        textClass: 'text-stone-200'
+                    },
+                    {
+                        type: 'Wildfire',
+                        icon: '🔥',
+                        severity: 'Medium Risk',
+                        message: 'Fire weather conditions favorable in forested areas. Low humidity and strong winds create fire-prone environment.',
+                        precautions: ['Create defensible space', 'Have water supply ready', 'Clear vegetation around buildings', 'Monitor fire restrictions'],
+                        bgClass: 'bg-gradient-to-r from-red-900/20 to-red-800/20',
+                        borderClass: 'border-red-500',
+                        textClass: 'text-red-200'
+                    }
+                ];
+
+                alerts.forEach(alert => {
+                    const div = document.createElement('div');
+                    div.className = `dashboard-card p-8 ${alert.bgClass} ${alert.borderClass} ${alert.textClass}`;
+
+                    div.innerHTML = `
+                        <div class="flex items-start space-x-4">
+                            <div class="text-5xl">${alert.icon}</div>
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-3 mb-3">
+                                    <h3 class="font-bold text-2xl text-white">${alert.type}</h3>
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/20">${alert.severity}</span>
+                                </div>
+                                <p class="text-lg leading-relaxed opacity-90 mb-4">${alert.message}</p>
+                                <div class="mb-4">
+                                    <h4 class="font-bold text-white mb-2">🛡️ Safety Measures:</h4>
+                                    <ul class="space-y-1">
+                                        ${alert.precautions.map(precaution => `<li class="text-sm opacity-80">• ${precaution}</li>`).join('')}
+                                    </ul>
+                                </div>
+                                <div class="flex items-center space-x-4 text-sm opacity-75">
+                                    <span>🕒 Updated: ${new Date().toLocaleTimeString()}</span>
+                                    <span>⚡ Priority: ${alert.severity.split(' ')[0]}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    alertMessagesContainer.appendChild(div);
+                });
+
+                // Emergency contacts
+                const contactsDiv = document.createElement('div');
+                contactsDiv.className = 'dashboard-card p-8 bg-gradient-to-r from-blue-900/20 to-indigo-800/20 border-blue-500 text-blue-200 mt-8';
+                contactsDiv.innerHTML = `
+                    <div class="text-center">
+                        <h3 class="font-bold text-2xl mb-4 text-white">📞 Emergency Contacts</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-lg">
+                            <div class="p-4 rounded-lg bg-red-900/30 border border-red-500/30">
+                                <div class="text-2xl mb-2">🚨</div>
+                                <div class="font-bold">Emergency Services</div>
+                                <div class="text-xl font-mono">112</div>
+                            </div>
+                            <div class="p-4 rounded-lg bg-blue-900/30 border border-blue-500/30">
+                                <div class="text-2xl mb-2">🏛️</div>
+                                <div class="font-bold">Disaster Management</div>
+                                <div class="text-xl font-mono">1078</div>
+                            </div>
+                            <div class="p-4 rounded-lg bg-green-900/30 border border-green-500/30">
+                                <div class="text-2xl mb-2">☔</div>
+                                <div class="font-bold">Weather Helpline</div>
+                                <div class="text-xl font-mono">1588</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                alertMessagesContainer.appendChild(contactsDiv);
+            }
+
+            // Initialize with landing page
+            showPage('landingPage');
+
+            // Enhanced mouse interaction
+            document.addEventListener('mousemove', (e) => {
+                const orbs = document.querySelectorAll('.floating-orb');
+                orbs.forEach((orb, index) => {
+                    const speed = (index + 1) * 0.0005;
+                    const x = (e.clientX * speed);
+                    const y = (e.clientY * speed);
+                    orb.style.transform += `translate(${x}px, ${y}px)`;
+                });
+            });
+        });
+        
+
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</body>
+</html>
